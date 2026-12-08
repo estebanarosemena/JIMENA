@@ -1,4 +1,3 @@
-# Runtime dependencies (pinned so every team member and the Docker image get the same versions)
 fastapi==0.163.1
 uvicorn[standard]==0.54.0
 SQLAlchemy==2.1.8

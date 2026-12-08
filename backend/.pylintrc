@@ -1,0 +1,23 @@
+[MAIN]
+# Python equivalent of a PMD/Checkstyle ruleset for this project.
+ignore=migrations
+
+[FORMAT]
+max-line-length=100
+
+[DESIGN]
+# Same thresholds as the PMD defaults used in the course (5 args, 10 branches).
+max-args=5
+max-positional-arguments=5
+max-branches=10
+max-statements=40
+max-locals=12
+
+[SIMILARITIES]
+min-similarity-lines=8
+ignore-imports=yes
+ignore-signatures=no
+
+[MESSAGES CONTROL]
+# Pydantic/FastAPI conventions: Depends() in defaults and short DTO classes.
+disable=too-few-public-methods

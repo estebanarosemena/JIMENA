@@ -1,7 +1,8 @@
+"""Password hashing and tokens (NFR-SEC-02)."""
+
 import jwt
 import pytest
 
-from app.core.config import get_settings
 from app.core.security import (
     create_access_token,
     decode_access_token,
@@ -11,26 +12,25 @@ from app.core.security import (
 from app.errors import AuthenticationError
 
 
-def test_password_is_hashed_not_stored_in_plain_text():
-    hashed = hash_password("correct horse battery")
-    assert "correct horse" not in hashed
-    assert hashed.startswith("$2")
-    assert verify_password("correct horse battery", hashed)
-    assert not verify_password("wrong password", hashed)
+def test_password_hash_is_salted_and_verifies():
+    first, second = hash_password("s3cret-pass"), hash_password("s3cret-pass")
+    assert first != second
+    assert "s3cret-pass" not in first
+    assert verify_password("s3cret-pass", first) and verify_password("s3cret-pass", second)
 
 
-def test_same_password_produces_different_hashes():
-    assert hash_password("same-password") != hash_password("same-password")
+def test_wrong_password_does_not_verify():
+    assert not verify_password("wrong", hash_password("s3cret-pass"))
 
 
-def test_token_round_trip():
-    claims = decode_access_token(create_access_token(7, "admin"))
-    assert claims["sub"] == "7" and claims["role"] == "admin"
+def test_token_round_trip_returns_user_id():
+    assert decode_access_token(create_access_token(42, "staff")) == 42
 
 
-def test_tampered_or_expired_token_is_rejected():
-    with pytest.raises(AuthenticationError):
-        decode_access_token(create_access_token(7, "admin") + "x")
-    expired = jwt.encode({"sub": "7", "exp": 1}, get_settings().secret_key, algorithm="HS256")
-    with pytest.raises(AuthenticationError):
-        decode_access_token(expired)
+def test_tampered_and_expired_tokens_are_rejected():
+    token = create_access_token(42, "staff")
+    forged = jwt.encode({"sub": "1", "role": "admin"}, "another-key-of-sufficient-length-123")
+    expired = create_access_token(42, "staff", minutes=-1)
+    for bad in (token[:-2] + "xx", forged, expired):
+        with pytest.raises(AuthenticationError):
+            decode_access_token(bad)

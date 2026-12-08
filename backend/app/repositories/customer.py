@@ -1,3 +1,5 @@
+"""Queries on the customers table."""
+
 from sqlalchemy import func, or_, select
 
 from app.models import Customer
@@ -5,15 +7,20 @@ from app.repositories.base import BaseRepository
 
 
 class CustomerRepository(BaseRepository[Customer]):
+    """Reads and writes customers."""
+
     model = Customer
 
-    def get_by_email(self, email: str) -> Customer | None:
-        stmt = select(Customer).where(func.lower(Customer.email) == email.lower())
-        return self.session.scalars(stmt).first()
-
-    def search(self, text: str | None, limit: int, offset: int) -> list[Customer]:
-        stmt = select(Customer).order_by(Customer.name, Customer.id)
+    def search(self, text: str | None = None, limit: int = 100) -> list[Customer]:
+        """Customers whose name, email or phone contains `text` (FR-03)."""
+        stmt = select(Customer).order_by(func.lower(Customer.name)).limit(limit)
         if text:
-            pattern = f"%{text.strip()}%"
-            stmt = stmt.where(or_(Customer.name.ilike(pattern), Customer.email.ilike(pattern)))
-        return list(self.session.scalars(stmt.limit(limit).offset(offset)))
+            pattern = f"%{text.lower()}%"
+            stmt = stmt.where(
+                or_(
+                    func.lower(Customer.name).like(pattern),
+                    func.lower(Customer.email).like(pattern),
+                    Customer.phone.like(pattern),
+                )
+            )
+        return list(self.session.scalars(stmt))

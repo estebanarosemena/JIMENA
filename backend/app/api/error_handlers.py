@@ -1,29 +1,47 @@
-"""Translation of domain errors into HTTP responses."""
+"""Single place where domain errors become HTTP status codes."""
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.errors import (
+    AppointmentConflictError,
     AuthenticationError,
-    ConflictError,
     DomainError,
+    DuplicateError,
     NotFoundError,
     PermissionDeniedError,
+    ReferenceInUseError,
     ValidationRuleError,
 )
 
-_STATUS_BY_ERROR: list[tuple[type[DomainError], int]] = [
-    (NotFoundError, 404),
-    (ConflictError, 409),
-    (ValidationRuleError, 422),
-    (AuthenticationError, 401),
-    (PermissionDeniedError, 403),
-]
+STATUS_BY_ERROR: dict[type[DomainError], int] = {
+    NotFoundError: 404,
+    AppointmentConflictError: 409,
+    DuplicateError: 409,
+    ReferenceInUseError: 409,
+    ValidationRuleError: 422,
+    AuthenticationError: 401,
+    PermissionDeniedError: 403,
+}
+
+
+def status_for(error: DomainError) -> int:
+    """HTTP status code of a domain error (400 for an unmapped one)."""
+    for error_type, status in STATUS_BY_ERROR.items():
+        if isinstance(error, error_type):
+            return status
+    return 400
+
+
+async def domain_error_handler(_request: Request, exc: Exception) -> JSONResponse:
+    """Turn a DomainError into a JSON response with a readable message."""
+    assert isinstance(exc, DomainError)
+    headers = {"WWW-Authenticate": "Bearer"} if isinstance(exc, AuthenticationError) else None
+    return JSONResponse(
+        status_code=status_for(exc), content={"detail": exc.message}, headers=headers
+    )
 
 
 def register_error_handlers(app: FastAPI) -> None:
-    @app.exception_handler(DomainError)
-    async def handle_domain_error(_: Request, exc: DomainError) -> JSONResponse:
-        status = next((code for kind, code in _STATUS_BY_ERROR if isinstance(exc, kind)), 400)
-        headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
-        return JSONResponse(status_code=status, content={"detail": exc.message}, headers=headers)
+    """Attach the handler to the application."""
+    app.add_exception_handler(DomainError, domain_error_handler)

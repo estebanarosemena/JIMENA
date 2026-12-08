@@ -1,6 +1,6 @@
-"""Password hashing and JSON Web Tokens (NFR-SEC-02)."""
+"""Password hashing (bcrypt) and access tokens (JWT, HS256) - NFR-SEC-02."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import bcrypt
 import jwt
@@ -12,26 +12,31 @@ ALGORITHM = "HS256"
 
 
 def hash_password(password: str) -> str:
-    salt = bcrypt.gensalt(rounds=get_settings().bcrypt_rounds)
-    return bcrypt.hashpw(password.encode("utf-8"), salt).decode("ascii")
+    """Hash a password with a random salt. The password itself is never stored."""
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
 def verify_password(password: str, password_hash: str) -> bool:
-    try:
-        return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("ascii"))
-    except ValueError:
-        return False
+    """Check a password against a stored bcrypt hash."""
+    return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
 
 
-def create_access_token(user_id: int, role: str) -> str:
+def create_access_token(user_id: int, role: str, minutes: int | None = None) -> str:
+    """Create a signed token that identifies the user and expires."""
     settings = get_settings()
-    expires = datetime.now(UTC) + timedelta(minutes=settings.access_token_expire_minutes)
-    payload = {"sub": str(user_id), "role": role, "exp": expires}
+    lifetime = minutes if minutes is not None else settings.access_token_minutes
+    payload = {
+        "sub": str(user_id),
+        "role": role,
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=lifetime),
+    }
     return jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
 
 
-def decode_access_token(token: str) -> dict:
+def decode_access_token(token: str) -> int:
+    """Return the user id stored in a valid token, or raise AuthenticationError."""
     try:
-        return jwt.decode(token, get_settings().secret_key, algorithms=[ALGORITHM])
-    except jwt.PyJWTError as exc:
-        raise AuthenticationError("Invalid or expired authentication token.") from exc
+        payload = jwt.decode(token, get_settings().secret_key, algorithms=[ALGORITHM])
+        return int(payload["sub"])
+    except (jwt.InvalidTokenError, KeyError, ValueError) as exc:
+        raise AuthenticationError("Invalid or expired token.") from exc

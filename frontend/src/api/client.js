@@ -1,8 +1,7 @@
-// Single place where the frontend talks to the backend (REST over HTTP and JSON).
-// Components never call fetch directly: they use the functions exported here.
+// The only file that talks to the backend. It adds the token and turns every
+// error response into one ApiError with the message written by the backend.
 
-const BASE_URL = "/api";
-const TOKEN_KEY = "appointment-manager-token";
+const TOKEN_KEY = "jimena.token";
 
 export class ApiError extends Error {
   constructor(status, message) {
@@ -11,59 +10,42 @@ export class ApiError extends Error {
   }
 }
 
-let onUnauthorized = () => {};
-export const setUnauthorizedHandler = (handler) => {
-  onUnauthorized = handler;
+export const tokenStore = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (token) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
-export const getToken = () => sessionStorage.getItem(TOKEN_KEY);
-export const setToken = (token) =>
-  token ? sessionStorage.setItem(TOKEN_KEY, token) : sessionStorage.removeItem(TOKEN_KEY);
-
 function messageFrom(body) {
-  if (!body || !body.detail) return "Unexpected error. Please try again.";
+  if (!body || !body.detail) return "Unexpected error.";
   if (typeof body.detail === "string") return body.detail;
-  // FastAPI validation errors arrive as a list of {loc, msg}.
-  return body.detail.map((item) => `${item.loc.slice(1).join(".")}: ${item.msg}`).join("; ");
+  // Pydantic validation errors (422) come as a list.
+  return body.detail.map((d) => `${d.loc.slice(1).join(".")}: ${d.msg}`).join("; ");
 }
 
-async function request(path, { method = "GET", body, params } = {}) {
-  const query = params
-    ? "?" + new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v != null))
-    : "";
+async function request(method, path, body, params) {
+  const url = new URL(`/api${path}`, window.location.origin);
+  Object.entries(params || {}).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, v);
+  });
   const headers = { "Content-Type": "application/json" };
-  const token = getToken();
+  const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(`${BASE_URL}${path}${query}`, {
+  const response = await fetch(url, {
     method,
     headers,
-    body: body ? JSON.stringify(body) : undefined,
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
-  if (!response.ok) {
-    if (response.status === 401 && token) onUnauthorized();
-    throw new ApiError(response.status, messageFrom(data));
-  }
+  if (!response.ok) throw new ApiError(response.status, messageFrom(data));
   return data;
 }
 
 export const api = {
-  login: (username, password) => request("/auth/login", { method: "POST", body: { username, password } }),
-  me: () => request("/auth/me"),
-
-  listCustomers: (q) => request("/customers", { params: { q } }),
-  createCustomer: (customer) => request("/customers", { method: "POST", body: customer }),
-  deleteCustomer: (id) => request(`/customers/${id}`, { method: "DELETE" }),
-
-  listServices: () => request("/services"),
-  createService: (service) => request("/services", { method: "POST", body: service }),
-  deleteService: (id) => request(`/services/${id}`, { method: "DELETE" }),
-
-  listResources: () => request("/resources"),
-
-  listAppointments: (params) => request("/appointments", { params }),
-  createAppointment: (appointment) => request("/appointments", { method: "POST", body: appointment }),
-  cancelAppointment: (id) => request(`/appointments/${id}/cancel`, { method: "PATCH" }),
+  get: (path, params) => request("GET", path, undefined, params),
+  post: (path, body) => request("POST", path, body),
+  patch: (path, body) => request("PATCH", path, body),
+  delete: (path) => request("DELETE", path),
 };

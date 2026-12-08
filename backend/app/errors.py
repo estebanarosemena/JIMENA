@@ -1,14 +1,13 @@
-"""Domain errors.
+"""Domain exceptions shared by every layer.
 
-This module has no dependencies on any other part of the application. Every layer
-may import it: repositories raise these errors when the database rejects an
-operation, services raise them when a business rule is broken, and the API layer
-translates them into HTTP status codes (see `app/api/error_handlers.py`).
+This module depends on nothing, so repositories, services and the API can all
+import it. Each exception describes what went wrong in business terms; the API
+layer decides which HTTP status code it becomes (api/error_handlers.py).
 """
 
 
 class DomainError(Exception):
-    """Base class for all errors that carry a message meant for the end user."""
+    """Base class of every error that the application reports to the user."""
 
     def __init__(self, message: str) -> None:
         super().__init__(message)
@@ -16,32 +15,28 @@ class DomainError(Exception):
 
 
 class NotFoundError(DomainError):
-    """The requested record does not exist (HTTP 404)."""
+    """A referenced record does not exist (BR-01, BR-02)."""
+
+
+class AppointmentConflictError(DomainError):
+    """The requested interval overlaps another confirmed appointment (BR-04)."""
 
 
 class ValidationRuleError(DomainError):
-    """A business rule was violated by otherwise well-formed input (HTTP 422)."""
+    """The request is well formed but breaks a business rule."""
 
 
-class ConflictError(DomainError):
-    """The operation conflicts with the current state of the data (HTTP 409)."""
+class DuplicateError(DomainError):
+    """A value that must be unique is already in use."""
 
 
-class AppointmentConflictError(ConflictError):
-    """The time interval overlaps another confirmed appointment (BR-04)."""
-
-
-class DuplicateError(ConflictError):
-    """A unique value (username, email, name) is already in use."""
-
-
-class ReferenceInUseError(ConflictError):
-    """The record is referenced by appointments and cannot be removed (BR-09)."""
+class ReferenceInUseError(DomainError):
+    """The record cannot be deleted because other records point to it (BR-09)."""
 
 
 class AuthenticationError(DomainError):
-    """Missing, invalid or expired credentials (HTTP 401)."""
+    """Missing, invalid or expired credentials."""
 
 
 class PermissionDeniedError(DomainError):
-    """The authenticated user lacks the required role (HTTP 403)."""
+    """The user is authenticated but their role does not allow the action."""

@@ -1,29 +1,39 @@
-"""Creates the first administrator when the users table is empty."""
+"""Creates the first administrator if the users table is empty.
 
-from sqlalchemy.orm import Session
+Run with: python -m app.bootstrap
+It reads FIRST_ADMIN_USERNAME, FIRST_ADMIN_EMAIL and FIRST_ADMIN_PASSWORD.
+"""
 
-from app.core.config import Settings
-from app.repositories import UserRepository
+from app.core.config import get_settings
+from app.core.database import get_session_factory
+from app.repositories.user import UserRepository
 from app.schemas.user import UserCreate
 from app.services.auth_service import AuthService
 
 
-def bootstrap_admin(session: Session, settings: Settings) -> bool:
-    if not (
-        settings.bootstrap_admin_username
-        and settings.bootstrap_admin_email
-        and settings.bootstrap_admin_password
-    ):
-        return False
-    users = UserRepository(session)
-    if users.count() > 0:
-        return False
-    AuthService(users).create_user(
-        UserCreate(
-            username=settings.bootstrap_admin_username,
-            email=settings.bootstrap_admin_email,
-            password=settings.bootstrap_admin_password,
-            role="admin",
+def create_first_admin() -> str:
+    """Create the administrator and return a message describing what happened."""
+    settings = get_settings()
+    with get_session_factory()() as session:
+        users = UserRepository(session)
+        if users.count() > 0:
+            return "Users already exist; nothing to do."
+        if not (
+            settings.first_admin_username
+            and settings.first_admin_email
+            and settings.first_admin_password
+        ):
+            return "FIRST_ADMIN_* variables are not set; no administrator created."
+        AuthService(users).create_user(
+            UserCreate(
+                username=settings.first_admin_username,
+                email=settings.first_admin_email,
+                password=settings.first_admin_password,
+                role="admin",
+            )
         )
-    )
-    return True
+        return f"Administrator '{settings.first_admin_username}' created."
+
+
+if __name__ == "__main__":
+    print(create_first_admin())

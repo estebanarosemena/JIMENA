@@ -1,13 +1,17 @@
+"""Queries on the appointments table."""
+
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 
-from app.models import Appointment
-from app.models.appointment import STATUS_CONFIRMED
+from app.models import STATUS_CONFIRMED, Appointment
 from app.repositories.base import BaseRepository
+from app.repositories.interfaces import AppointmentFilter
 
 
 class AppointmentRepository(BaseRepository[Appointment]):
+    """Reads and writes appointments."""
+
     model = Appointment
 
     def find_overlapping(
@@ -33,44 +37,22 @@ class AppointmentRepository(BaseRepository[Appointment]):
             stmt = stmt.where(Appointment.id != exclude_id)
         return list(self.session.scalars(stmt))
 
-    def search(
-        self,
-        *,
-        date_from: datetime | None = None,
-        date_to: datetime | None = None,
-        customer_id: int | None = None,
-        resource_id: int | None = None,
-        status: str | None = None,
-        limit: int = 100,
-        offset: int = 0,
-    ) -> list[Appointment]:
-        """Appointments starting in `[date_from, date_to)`, optionally filtered (FR-09)."""
-        stmt = select(Appointment).order_by(Appointment.start_time, Appointment.id)
-        if date_from is not None:
-            stmt = stmt.where(Appointment.start_time >= date_from)
-        if date_to is not None:
-            stmt = stmt.where(Appointment.start_time < date_to)
-        if customer_id is not None:
-            stmt = stmt.where(Appointment.customer_id == customer_id)
-        if resource_id is not None:
-            stmt = stmt.where(Appointment.resource_id == resource_id)
-        if status is not None:
-            stmt = stmt.where(Appointment.status == status)
-        return list(self.session.scalars(stmt.limit(limit).offset(offset)))
+    def search(self, criteria: AppointmentFilter, limit: int = 200) -> list[Appointment]:
+        """Appointments filtered by any combination of criteria (FR-09, FR-11)."""
+        filters = [
+            (criteria.date_from, lambda v: Appointment.end_time > v),
+            (criteria.date_to, lambda v: Appointment.start_time < v),
+            (criteria.customer_id, lambda v: Appointment.customer_id == v),
+            (criteria.resource_id, lambda v: Appointment.resource_id == v),
+            (criteria.status, lambda v: Appointment.status == v),
+        ]
+        stmt = select(Appointment).order_by(Appointment.start_time).limit(limit)
+        for value, condition in filters:
+            if value is not None:
+                stmt = stmt.where(condition(value))
+        return list(self.session.scalars(stmt))
 
-    def exists_for(
-        self,
-        *,
-        customer_id: int | None = None,
-        service_id: int | None = None,
-        resource_id: int | None = None,
-    ) -> bool:
-        """True when any appointment, whatever its status, references the given record."""
-        stmt = select(Appointment.id).limit(1)
-        if customer_id is not None:
-            stmt = stmt.where(Appointment.customer_id == customer_id)
-        if service_id is not None:
-            stmt = stmt.where(Appointment.service_id == service_id)
-        if resource_id is not None:
-            stmt = stmt.where(Appointment.resource_id == resource_id)
-        return self.session.scalars(stmt).first() is not None
+    def exists_for(self, column_name: str, record_id: int) -> bool:
+        """True if any appointment references the record through `column_name`."""
+        column = getattr(Appointment, column_name)
+        return bool(self.session.scalar(select(exists().where(column == record_id))))

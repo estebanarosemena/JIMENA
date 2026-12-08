@@ -1,0 +1,5 @@
+app/api/routers/appointments.py:63:1: W391 blank line at end of file
+app/api/routers/catalog.py:31:101: E501 line too long (102 > 100 characters)
+app/repositories/appointment.py:39:101: E501 line too long (111 > 100 characters)
+app/services/appointment_service.py:91:5: C901 'AppointmentService.modify' is too complex (12)
+app/services/appointment_service.py:104:101: E501 line too long (104 > 100 characters)

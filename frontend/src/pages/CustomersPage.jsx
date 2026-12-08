@@ -2,54 +2,68 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 
+const EMPTY = { name: "", email: "", phone: "" };
+
 export default function CustomersPage() {
-  const [customers, setCustomers] = useState([]);
   const [query, setQuery] = useState("");
-  const [form, setForm] = useState({ name: "", email: "", phone: "" });
+  const [customers, setCustomers] = useState([]);
+  const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState(null);
 
   const load = useCallback(() => {
-    api.listCustomers(query).then(setCustomers).catch(setError);
+    api.get("/customers", { q: query }).then(setCustomers).catch(setError);
   }, [query]);
-  useEffect(load, [load]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   async function create(event) {
     event.preventDefault();
     setError(null);
     try {
-      await api.createCustomer({
+      // Empty optional fields are sent as null, not as "".
+      await api.post("/customers", {
         name: form.name,
         email: form.email || null,
         phone: form.phone || null,
       });
-      setForm({ name: "", email: "", phone: "" });
+      setForm(EMPTY);
       load();
     } catch (err) {
       setError(err);
     }
   }
 
-  async function remove(customer) {
+  async function remove(id) {
     setError(null);
     try {
-      await api.deleteCustomer(customer.id);
+      await api.delete(`/customers/${id}`);
       load();
     } catch (err) {
-      setError(err); // e.g. 409: the customer still has appointments
+      setError(err);
     }
   }
+
+  const input = (field, placeholder) => (
+    <input
+      placeholder={placeholder}
+      value={form[field]}
+      onChange={(e) => setForm({ ...form, [field]: e.target.value })}
+    />
+  );
 
   return (
     <section>
       <h2>Customers</h2>
+      <input placeholder="Search by name, email or phone" value={query} onChange={(e) => setQuery(e.target.value)} />
       <form className="card row" onSubmit={create}>
-        <input placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-        <input placeholder="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-        <input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+        {input("name", "Name")}
+        {input("email", "Email")}
+        {input("phone", "Phone")}
         <button type="submit">Add customer</button>
       </form>
       <ErrorMessage error={error} />
-      <input className="search" placeholder="Search by name or email" value={query} onChange={(e) => setQuery(e.target.value)} />
       <table>
         <thead>
           <tr><th>Name</th><th>Email</th><th>Phone</th><th /></tr>
@@ -57,8 +71,10 @@ export default function CustomersPage() {
         <tbody>
           {customers.map((c) => (
             <tr key={c.id}>
-              <td>{c.name}</td><td>{c.email}</td><td>{c.phone}</td>
-              <td><button onClick={() => remove(c)}>Delete</button></td>
+              <td>{c.name}</td>
+              <td>{c.email}</td>
+              <td>{c.phone}</td>
+              <td><button onClick={() => remove(c.id)}>Delete</button></td>
             </tr>
           ))}
         </tbody>

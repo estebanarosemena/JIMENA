@@ -1,43 +1,39 @@
-import re
+"""User and authentication bodies."""
+
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class LoginRequest(BaseModel):
+    """Credentials sent to /api/auth/login."""
+
     username: str = Field(min_length=1, max_length=50)
-    password: str = Field(min_length=1, max_length=72)
+    password: str = Field(min_length=1, max_length=128)
 
 
-class TokenResponse(BaseModel):
+class Token(BaseModel):
+    """Access token returned after a successful login."""
+
     access_token: str
     token_type: str = "bearer"
 
 
 class UserCreate(BaseModel):
-    username: str = Field(min_length=3, max_length=50)
+    """Data an administrator sends to create an account."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    username: str = Field(min_length=3, max_length=50, pattern=r"^[A-Za-z0-9_.-]+$")
     email: EmailStr
-    password: str = Field(min_length=8, max_length=72)
+    password: str = Field(min_length=8, max_length=128)
     role: Literal["admin", "staff"] = "staff"
-
-    @field_validator("username")
-    @classmethod
-    def username_charset(cls, value: str) -> str:
-        if not re.fullmatch(r"[A-Za-z0-9_.-]+", value):
-            raise ValueError("Username may only contain letters, digits, '.', '_' and '-'.")
-        return value
-
-    @field_validator("password")
-    @classmethod
-    def password_fits_bcrypt(cls, value: str) -> str:
-        # bcrypt only reads the first 72 bytes, so longer inputs are rejected, not truncated.
-        if len(value.encode("utf-8")) > 72:
-            raise ValueError("Password must not exceed 72 bytes.")
-        return value
 
 
 class UserRead(BaseModel):
+    """Account as returned by the API. The password hash is never returned."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int

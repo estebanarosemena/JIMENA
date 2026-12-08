@@ -1,32 +1,41 @@
-from datetime import datetime
+"""Appointment bodies.
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, model_validator
+A client never sends end_time: the service computes it from the duration of
+the service. start_time must carry an explicit UTC offset (BR-10); a naive
+date-time such as "2027-01-07T09:00:00" is rejected with 422.
+"""
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 
 class AppointmentCreate(BaseModel):
-    """The client chooses who, what, where and when. The end time is never sent by
-    the client: the service layer derives it from the service duration."""
+    """Data a client sends to book an appointment (FR-05)."""
+
+    model_config = ConfigDict(extra="forbid")
 
     customer_id: int
     service_id: int
     resource_id: int
-    start_time: AwareDatetime  # must carry a UTC offset (BR-10)
+    start_time: AwareDatetime
 
 
 class AppointmentUpdate(BaseModel):
+    """Fields that may be changed when an appointment is modified (FR-07)."""
+
+    model_config = ConfigDict(extra="forbid")
+
     customer_id: int | None = None
     service_id: int | None = None
     resource_id: int | None = None
     start_time: AwareDatetime | None = None
 
-    @model_validator(mode="after")
-    def at_least_one_field(self) -> "AppointmentUpdate":
-        if all(v is None for v in (self.customer_id, self.service_id, self.resource_id, self.start_time)):
-            raise ValueError("Provide at least one field to change.")
-        return self
-
 
 class AppointmentRead(BaseModel):
+    """Appointment as returned by the API. Times are in UTC."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -37,5 +46,15 @@ class AppointmentRead(BaseModel):
     start_time: datetime
     end_time: datetime
     status: str
-    created_at: datetime
-    updated_at: datetime
+
+
+class AppointmentSearch(BaseModel):
+    """Query parameters of GET /api/appointments (FR-09, FR-11)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    date_from: AwareDatetime | None = None
+    date_to: AwareDatetime | None = None
+    customer_id: int | None = None
+    resource_id: int | None = None
+    status: Literal["confirmed", "cancelled"] | None = None

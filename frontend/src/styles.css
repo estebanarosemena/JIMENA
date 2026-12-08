@@ -1,14 +1,16 @@
-body { font-family: Arial, Helvetica, sans-serif; margin: 0; color: #1a1a1a; background: #f5f6f8; }
-main, .login { max-width: 960px; margin: 0 auto; padding: 16px; }
-.navbar { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 10px 16px; background: #1f3a5f; color: #fff; }
-.navbar nav button { background: transparent; color: #fff; border: 0; padding: 6px 10px; cursor: pointer; }
-.navbar nav button.active { border-bottom: 2px solid #fff; }
-.card { background: #fff; border: 1px solid #d8dce2; border-radius: 6px; padding: 12px; margin-bottom: 12px; }
-.row { display: flex; gap: 8px; flex-wrap: wrap; }
-.login { max-width: 320px; margin-top: 80px; display: flex; flex-direction: column; gap: 10px; }
-label { display: flex; flex-direction: column; gap: 4px; }
+body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1d2330; }
+main { max-width: 960px; margin: 1.5rem auto; padding: 0 1rem; }
+.navbar { display: flex; gap: .5rem; align-items: center; padding: .6rem 1rem; background: #1d2330; color: #fff; }
+.navbar button { background: transparent; color: #fff; border: 1px solid transparent; }
+.navbar button.active { border-color: #fff; }
+.spacer { flex: 1; }
+.card { background: #fff; border: 1px solid #dde1e7; border-radius: 6px; padding: 1rem; margin: 1rem 0; }
+.row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.login { max-width: 320px; margin: 15vh auto; display: grid; gap: .8rem; }
+.login label { display: grid; gap: .3rem; }
+input, select, button { font: inherit; padding: .35rem .6rem; }
+button { cursor: pointer; border: 1px solid #aab2bf; border-radius: 4px; background: #fff; }
 table { width: 100%; border-collapse: collapse; background: #fff; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e3e6ea; }
-tr.cancelled td { color: #888; text-decoration: line-through; }
-.error { color: #a40000; background: #fdecec; padding: 8px; border-radius: 4px; }
-.search { margin-bottom: 8px; padding: 6px; width: 260px; }
+th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid #e6e9ee; }
+tr.cancelled td { color: #8a93a3; text-decoration: line-through; }
+.error { color: #b42318; background: #fef3f2; border: 1px solid #fecdca; padding: .5rem .75rem; border-radius: 4px; }

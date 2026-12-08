@@ -1,0 +1,109 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: backend
+plugins: anyio-4.15.1, platformdirs-4.13.5, cov-7.1.0
+collecting ... collected 51 items
+
+tests/integration/test_api.py::test_login_with_valid_credentials_returns_token PASSED [  1%]
+tests/integration/test_api.py::test_login_with_wrong_password_returns_401 PASSED [  3%]
+tests/integration/test_api.py::test_request_without_token_returns_401 PASSED [  5%]
+tests/integration/test_api.py::test_staff_cannot_create_services PASSED  [  7%]
+tests/integration/test_api.py::test_customer_without_email_or_phone_is_rejected PASSED [  9%]
+tests/integration/test_api.py::test_duplicate_customer_email_returns_409 PASSED [ 11%]
+tests/integration/test_api.py::test_customer_with_appointments_cannot_be_deleted PASSED [ 13%]
+tests/integration/test_api.py::test_service_with_appointments_is_deactivated_not_deleted PASSED [ 15%]
+tests/integration/test_api.py::test_appointment_is_created_with_computed_end_time PASSED [ 17%]
+tests/integration/test_api.py::test_overlapping_appointment_returns_409 PASSED [ 19%]
+tests/integration/test_api.py::test_unknown_customer_returns_404 PASSED  [ 21%]
+tests/integration/test_api.py::test_date_time_without_offset_is_rejected PASSED [ 23%]
+tests/integration/test_api.py::test_client_cannot_send_end_time PASSED   [ 25%]
+tests/integration/test_api.py::test_cancellation_frees_the_slot PASSED   [ 27%]
+tests/integration/test_api.py::test_modification_checks_availability_excluding_itself PASSED [ 29%]
+tests/integration/test_api.py::test_cancelled_appointment_cannot_be_modified PASSED [ 31%]
+tests/integration/test_api.py::test_search_filters_by_date_resource_and_status PASSED [ 33%]
+tests/integration/test_api.py::test_admin_can_create_staff_account_and_it_can_log_in PASSED [ 35%]
+tests/integration/test_concurrency.py::test_ten_simultaneous_requests_create_exactly_one_appointment PASSED [ 37%]
+tests/integration/test_concurrency.py::test_database_rejects_overlap_even_when_service_checks_are_bypassed PASSED [ 39%]
+tests/integration/test_schema.py::test_models_match_migrated_tables PASSED [ 41%]
+tests/integration/test_schema.py::test_end_before_start_is_rejected PASSED [ 43%]
+tests/integration/test_schema.py::test_service_duration_out_of_range_is_rejected PASSED [ 45%]
+tests/integration/test_schema.py::test_customer_without_contact_is_rejected PASSED [ 47%]
+tests/integration/test_schema.py::test_appointment_for_missing_customer_is_rejected PASSED [ 49%]
+tests/integration/test_schema.py::test_referenced_customer_cannot_be_deleted PASSED [ 50%]
+tests/system/test_user_flows.py::test_receptionist_registers_customer_and_books_appointment PASSED [ 52%]
+tests/system/test_user_flows.py::test_two_receptionists_compete_for_the_same_slot PASSED [ 54%]
+tests/system/test_user_flows.py::test_customer_reschedules_and_then_cancels PASSED [ 56%]
+tests/system/test_user_flows.py::test_administrator_retires_a_service_in_use PASSED [ 58%]
+tests/system/test_user_flows.py::test_access_control_across_roles PASSED [ 60%]
+tests/unit/test_appointment_service.py::test_end_time_is_start_plus_service_duration PASSED [ 62%]
+tests/unit/test_appointment_service.py::test_unknown_customer_is_rejected PASSED [ 64%]
+tests/unit/test_appointment_service.py::test_unknown_service_is_rejected PASSED [ 66%]
+tests/unit/test_appointment_service.py::test_unknown_resource_is_rejected PASSED [ 68%]
+tests/unit/test_appointment_service.py::test_overlapping_booking_on_same_resource_is_rejected PASSED [ 70%]
+tests/unit/test_appointment_service.py::test_back_to_back_bookings_are_allowed PASSED [ 72%]
+tests/unit/test_appointment_service.py::test_same_time_on_another_resource_is_allowed PASSED [ 74%]
+tests/unit/test_appointment_service.py::test_cancelled_slot_can_be_booked_again PASSED [ 76%]
+tests/unit/test_appointment_service.py::test_inactive_service_cannot_be_booked PASSED [ 78%]
+tests/unit/test_appointment_service.py::test_inactive_resource_cannot_be_booked PASSED [ 80%]
+tests/unit/test_appointment_service.py::test_start_time_is_normalised_to_utc PASSED [ 82%]
+tests/unit/test_appointment_service.py::test_modification_does_not_conflict_with_itself PASSED [ 84%]
+tests/unit/test_appointment_service.py::test_modification_into_a_taken_slot_is_rejected PASSED [ 86%]
+tests/unit/test_appointment_service.py::test_failed_booking_rolls_back_and_saves_nothing PASSED [ 88%]
+tests/unit/test_architecture.py::test_layers_import_only_what_the_rules_allow PASSED [ 90%]
+tests/unit/test_architecture.py::test_only_repositories_build_sql_queries PASSED [ 92%]
+tests/unit/test_security.py::test_password_hash_is_salted_and_verifies PASSED [ 94%]
+tests/unit/test_security.py::test_wrong_password_does_not_verify PASSED  [ 96%]
+tests/unit/test_security.py::test_token_round_trip_returns_user_id PASSED [ 98%]
+tests/unit/test_security.py::test_tampered_and_expired_tokens_are_rejected PASSED [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name                                  Stmts   Miss  Cover
+---------------------------------------------------------
+app/__init__.py                           0      0   100%
+app/api/__init__.py                       0      0   100%
+app/api/deps.py                          39      0   100%
+app/api/error_handlers.py                15      1    93%
+app/api/routers/__init__.py               0      0   100%
+app/api/routers/appointments.py          22      1    95%
+app/api/routers/auth.py                  12      1    92%
+app/api/routers/catalog.py               30      5    83%
+app/api/routers/customers.py             21      4    81%
+app/api/routers/users.py                 11      1    91%
+app/bootstrap.py                         17     17     0%
+app/core/__init__.py                      0      0   100%
+app/core/config.py                       14      0   100%
+app/core/database.py                     16      0   100%
+app/core/security.py                     21      0   100%
+app/errors.py                            11      0   100%
+app/main.py                              16      1    94%
+app/models/__init__.py                    7      0   100%
+app/models/appointment.py                19      0   100%
+app/models/base.py                        2      0   100%
+app/models/customer.py                   12      0   100%
+app/models/resource.py                    8      0   100%
+app/models/service.py                    11      0   100%
+app/models/user.py                       15      0   100%
+app/repositories/__init__.py              0      0   100%
+app/repositories/appointment.py          22      0   100%
+app/repositories/base.py                 47      9    81%
+app/repositories/customer.py             11      5    55%
+app/repositories/interfaces.py           24      0   100%
+app/repositories/resource.py             13      4    69%
+app/repositories/service.py              10      4    60%
+app/repositories/user.py                 10      1    90%
+app/schemas/__init__.py                   0      0   100%
+app/schemas/appointment.py               32      0   100%
+app/schemas/catalog.py                   34      0   100%
+app/schemas/customer.py                  25      0   100%
+app/schemas/user.py                      22      0   100%
+app/services/__init__.py                  0      0   100%
+app/services/appointment_service.py      94      5    95%
+app/services/auth_service.py             25      2    92%
+app/services/catalog_service.py          72     31    57%
+app/services/customer_service.py         34     10    71%
+---------------------------------------------------------
+TOTAL                                   794    102    87%
+============================= 51 passed in 24.44s ==============================

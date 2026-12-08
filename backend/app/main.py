@@ -1,41 +1,38 @@
-"""Application entry point: `uvicorn app.main:app`."""
-
-from contextlib import asynccontextmanager
+"""Creates the FastAPI application. Run with: uvicorn app.main:app --reload"""
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.error_handlers import register_error_handlers
-from app.api.routers import appointments, auth, customers, resources, services
-from app.bootstrap import bootstrap_admin
+from app.api.routers import appointments, auth, catalog, customers, users
 from app.core.config import get_settings
-from app.core.database import get_sessionmaker
-
-
-@asynccontextmanager
-async def lifespan(_: FastAPI):
-    with get_sessionmaker()() as session:
-        bootstrap_admin(session, get_settings())
-    yield
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Appointment Manager API", version="0.1.0", lifespan=lifespan)
-    app.add_middleware(
+    """Build the application with its routers and error handlers."""
+    application = FastAPI(title="JIMENA - Appointment Manager", version="1.0.0")
+    application.add_middleware(
         CORSMiddleware,
-        allow_origins=get_settings().cors_origins,
+        allow_origins=[o.strip() for o in get_settings().cors_origins.split(",")],
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    register_error_handlers(app)
-    for module in (auth, customers, services, resources, appointments):
-        app.include_router(module.router)
+    for router in (
+        auth.router,
+        users.router,
+        customers.router,
+        catalog.services_router,
+        catalog.resources_router,
+        appointments.router,
+    ):
+        application.include_router(router)
+    register_error_handlers(application)
 
-    @app.get("/health", tags=["health"])
+    @application.get("/api/health", tags=["health"])
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
-    return app
+    return application
 
 
 app = create_app()

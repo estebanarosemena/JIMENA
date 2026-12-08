@@ -1,4 +1,4 @@
-from functools import cache
+"""Authentication and user accounts (FR-01, FR-12)."""
 
 from app.core.security import (
     create_access_token,
@@ -6,48 +6,38 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
-from app.errors import AuthenticationError, DuplicateError
+from app.errors import AuthenticationError
 from app.models import User
-from app.repositories import UserRepository
+from app.repositories.user import UserRepository
 from app.schemas.user import UserCreate
 
 
-@cache
-def _dummy_hash() -> str:
-    return hash_password("not-a-real-password")
-
-
 class AuthService:
+    """Logs users in, resolves tokens and creates accounts."""
+
     def __init__(self, users: UserRepository) -> None:
         self.users = users
 
     def login(self, username: str, password: str) -> str:
+        """Return an access token, or raise AuthenticationError.
+
+        The same message is used for an unknown user and a wrong password, so the
+        response does not reveal which usernames exist.
+        """
         user = self.users.get_by_username(username)
-        if user is None:
-            # Verify against a dummy hash so that a wrong username and a wrong password
-            # take the same time and cannot be told apart from the outside.
-            verify_password(password, _dummy_hash())
-            raise AuthenticationError("Incorrect username or password.")
-        if not verify_password(password, user.password_hash):
+        if user is None or not verify_password(password, user.password_hash):
             raise AuthenticationError("Incorrect username or password.")
         return create_access_token(user.id, user.role)
 
     def user_from_token(self, token: str) -> User:
-        claims = decode_access_token(token)
-        try:
-            user_id = int(claims["sub"])
-        except (KeyError, ValueError) as exc:
-            raise AuthenticationError("Invalid authentication token.") from exc
-        user = self.users.get(user_id)
+        """Return the account identified by a valid token."""
+        user = self.users.get(decode_access_token(token))
         if user is None:
-            raise AuthenticationError("The account of this token no longer exists.")
+            raise AuthenticationError("Invalid or expired token.")
         return user
 
     def create_user(self, data: UserCreate) -> User:
-        if self.users.get_by_username(data.username) is not None:
-            raise DuplicateError("This username is already taken.")
-        if self.users.get_by_email(data.email) is not None:
-            raise DuplicateError("This email address is already registered.")
+        """Create an account. The password is stored only as a bcrypt hash."""
         user = User(
             username=data.username,
             email=data.email,
@@ -57,3 +47,7 @@ class AuthService:
         self.users.save(user)
         self.users.commit()
         return user
+
+    def list_users(self) -> list[User]:
+        """Every account, ordered by id."""
+        return self.users.list()

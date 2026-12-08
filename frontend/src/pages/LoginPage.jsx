@@ -1,18 +1,17 @@
 import { useState } from "react";
-import ErrorMessage from "../components/ErrorMessage.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
+import ErrorMessage from "../components/ErrorMessage.jsx";
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const [form, setForm] = useState({ username: "", password: "" });
   const [error, setError] = useState(null);
 
   async function submit(event) {
     event.preventDefault();
     setError(null);
     try {
-      await login(username, password);
+      await login(form.username, form.password);
     } catch (err) {
       setError(err);
     }
@@ -23,11 +22,19 @@ export default function LoginPage() {
       <h1>Appointment Manager</h1>
       <label>
         Username
-        <input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus required />
+        <input
+          value={form.username}
+          onChange={(e) => setForm({ ...form, username: e.target.value })}
+          autoFocus
+        />
       </label>
       <label>
         Password
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <input
+          type="password"
+          value={form.password}
+          onChange={(e) => setForm({ ...form, password: e.target.value })}
+        />
       </label>
       <ErrorMessage error={error} />
       <button type="submit">Log in</button>

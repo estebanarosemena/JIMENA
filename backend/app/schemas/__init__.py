@@ -1,1 +1,1 @@
-"""Pydantic schemas (data transfer objects) exchanged through the REST API."""
+"""Pydantic request and response bodies (data transfer objects)."""
